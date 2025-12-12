@@ -54,6 +54,7 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
     fileprivate var previouslySelectedArticlePlaceIdentifier: Int?
     fileprivate var didYouMeanSearch: PlaceSearch?
     fileprivate var searching: Bool = false
+    fileprivate var deepLinkAnnotation: MKPointAnnotation?
     // SINGLETONTODO
     fileprivate let imageController = MWKDataStore.shared().cacheController.imageCache
 
@@ -2086,6 +2087,59 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
         let displayTitle = article.displayTitle ?? title
         let searchResult = MWKSearchResult(articleID: 0, revID: 0, title: title, displayTitle: displayTitle, displayTitleHTML: displayTitleHTML, wikidataDescription: article.wikidataDescription, extract: article.snippet, thumbnailURL: article.thumbnailURL, index: nil, titleNamespace: nil, location: article.location)
         currentSearch = PlaceSearch(filter: .top, type: .location, origin: .user, sortStyle: .links, string: nil, region: region, localizedDescription: title, searchResult: searchResult, siteURL: articleURL.wmf_site)
+    }
+
+    @objc func showCoordinate(_ coordinate: CLLocationCoordinate2D, withRadius radius: Int) {
+        guard view != nil else { return }
+
+        guard CLLocationCoordinate2DIsValid(coordinate) else {
+            showDeepLinkLocationError()
+            return
+        }
+
+        addDeepLinkMarker(at: coordinate)
+
+        let region = [coordinate].wmf_boundingRegion(with: Double(radius))
+        mapRegion = region
+        performDefaultSearch(withRegion: region)
+    }
+
+    @objc func showAddress(_ address: String) {
+        guard view != nil else { return }
+
+        CLGeocoder().geocodeAddressString(address) { [weak self] placemarks, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+
+                guard let location = placemarks?.first?.location else {
+                    self.showDeepLinkLocationError()
+                    return
+                }
+
+                self.showCoordinate(location.coordinate, withRadius: 10000)
+            }
+        }
+    }
+
+    fileprivate func showDeepLinkLocationError() {
+        let alert = UIAlertController(
+            title: WMFLocalizedString("places-deep-link-error-title", value: "Location Error", comment: "Alert title when deep link location cannot be found"),
+            message: WMFLocalizedString("places-deep-link-error-message", value: "The specified location could not be found.", comment: "Alert message when deep link location cannot be found"),
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: CommonStrings.okTitle, style: .default))
+        present(alert, animated: true)
+    }
+
+    fileprivate func addDeepLinkMarker(at coordinate: CLLocationCoordinate2D) {
+        if let existing = deepLinkAnnotation {
+            mapView.removeAnnotation(existing)
+        }
+
+        let annotation = MKPointAnnotation()
+        annotation.coordinate = coordinate
+        deepLinkAnnotation = annotation
+        mapView.addAnnotation(annotation)
     }
 
     fileprivate func searchForFirstSearchSuggestion() {

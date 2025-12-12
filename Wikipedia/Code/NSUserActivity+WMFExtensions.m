@@ -6,6 +6,11 @@
 
 NSString *const WMFNavigateToActivityNotification = @"WMFNavigateToActivityNotification";
 
+NSString *const WMFPlacesLatitudeKey = @"WMFPlacesLatitude";
+NSString *const WMFPlacesLongitudeKey = @"WMFPlacesLongitude";
+NSString *const WMFPlacesRadiusKey = @"WMFPlacesRadius";
+NSString *const WMFPlacesAddressKey = @"WMFPlacesAddress";
+
 // Use to suppress "User-facing text should use localized string macro" Analyzer warning
 // where appropriate.
 __attribute__((annotate("returns_localized_nsstring"))) static inline NSString *wmf_localizationNotNeeded(NSString *s) {
@@ -61,16 +66,27 @@ __attribute__((annotate("returns_localized_nsstring"))) static inline NSString *
 
 + (instancetype)wmf_placesActivityWithURL:(NSURL *)activityURL {
     NSURLComponents *components = [NSURLComponents componentsWithURL:activityURL resolvingAgainstBaseURL:NO];
-    NSURL *articleURL = nil;
+    NSMutableDictionary *userInfo = [NSMutableDictionary dictionaryWithObject:@"Places" forKey:@"WMFPage"];
+
     for (NSURLQueryItem *item in components.queryItems) {
         if ([item.name isEqualToString:@"WMFArticleURL"]) {
-            NSString *articleURLString = item.value;
-            articleURL = [NSURL URLWithString:articleURLString];
-            break;
+            NSURL *articleURL = [NSURL URLWithString:item.value];
+            if (articleURL) {
+                userInfo[@"articleURL"] = articleURL;
+            }
+        } else if ([item.name isEqualToString:@"lat"]) {
+            userInfo[WMFPlacesLatitudeKey] = @([item.value doubleValue]);
+        } else if ([item.name isEqualToString:@"lon"]) {
+            userInfo[WMFPlacesLongitudeKey] = @([item.value doubleValue]);
+        } else if ([item.name isEqualToString:@"radius"]) {
+            userInfo[WMFPlacesRadiusKey] = @([item.value integerValue]);
+        } else if ([item.name isEqualToString:@"address"]) {
+            userInfo[WMFPlacesAddressKey] = item.value;
         }
     }
-    NSUserActivity *activity = [self wmf_pageActivityWithName:@"Places"];
-    activity.webpageURL = articleURL;
+
+    NSUserActivity *activity = [self wmf_activityWithType:@"Places"];
+    activity.userInfo = userInfo;
     return activity;
 }
 
