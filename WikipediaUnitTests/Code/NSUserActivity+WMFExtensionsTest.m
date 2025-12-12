@@ -52,5 +52,42 @@
                           @"https://en.wikipedia.org/w/index.php?search=dog&title=Special:Search&fulltext=1");
 }
 
+- (void)testPlacesURLWithCoordinates {
+    NSURL *url = [NSURL URLWithString:@"wikipedia://places?lat=52.3676&lon=4.9041"];
+    NSUserActivity *activity = [NSUserActivity wmf_activityForWikipediaScheme:url];
+    XCTAssertEqual(activity.wmf_type, WMFUserActivityTypePlaces);
+    XCTAssertEqualObjects(activity.userInfo[WMFPlacesLatitudeKey], @(52.3676));
+    XCTAssertEqualObjects(activity.userInfo[WMFPlacesLongitudeKey], @(4.9041));
+}
+
+- (void)testPlacesURLWithCoordinatesAndRadius {
+    NSURL *url = [NSURL URLWithString:@"wikipedia://places?lat=52.3676&lon=4.9041&radius=5000"];
+    NSUserActivity *activity = [NSUserActivity wmf_activityForWikipediaScheme:url];
+    XCTAssertEqual(activity.wmf_type, WMFUserActivityTypePlaces);
+    XCTAssertEqualObjects(activity.userInfo[WMFPlacesRadiusKey], @(5000));
+}
+
+- (void)testPlacesURLWithAddress {
+    NSURL *url = [NSURL URLWithString:@"wikipedia://places?address=Amsterdam"];
+    NSUserActivity *activity = [NSUserActivity wmf_activityForWikipediaScheme:url];
+    XCTAssertEqual(activity.wmf_type, WMFUserActivityTypePlaces);
+    XCTAssertEqualObjects(activity.userInfo[WMFPlacesAddressKey], @"Amsterdam");
+}
+
+- (void)testPlacesURLWithBothCoordinatesAndAddress {
+    NSURL *url = [NSURL URLWithString:@"wikipedia://places?address=Amsterdam&lat=52.3676&lon=4.9041"];
+    NSUserActivity *activity = [NSUserActivity wmf_activityForWikipediaScheme:url];
+    XCTAssertEqualObjects(activity.userInfo[WMFPlacesLatitudeKey], @(52.3676));
+    XCTAssertEqualObjects(activity.userInfo[WMFPlacesLongitudeKey], @(4.9041));
+    XCTAssertEqualObjects(activity.userInfo[WMFPlacesAddressKey], @"Amsterdam");
+}
+
+- (void)testPlacesURLWithoutParameters {
+    NSURL *url = [NSURL URLWithString:@"wikipedia://places"];
+    NSUserActivity *activity = [NSUserActivity wmf_activityForWikipediaScheme:url];
+    XCTAssertEqual(activity.wmf_type, WMFUserActivityTypePlaces);
+    XCTAssertNil(activity.userInfo[WMFPlacesLatitudeKey]);
+}
+
 @end
 

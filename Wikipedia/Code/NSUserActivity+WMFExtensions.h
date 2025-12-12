@@ -17,6 +17,11 @@ typedef NS_ENUM(NSUInteger, WMFUserActivityType) {
 
 extern NSString *const WMFNavigateToActivityNotification;
 
+extern NSString *const WMFPlacesLatitudeKey;
+extern NSString *const WMFPlacesLongitudeKey;
+extern NSString *const WMFPlacesRadiusKey;
+extern NSString *const WMFPlacesAddressKey;
+
 @interface NSUserActivity (WMFExtensions)
 
 + (void)wmf_navigateToActivity:(NSUserActivity *)activity;
